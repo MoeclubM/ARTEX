@@ -159,7 +159,7 @@ function summaryOf(n: TaskNode): string {
 }
 
 function prettyPayload(raw?: string): string {
-  if (!raw?.trim()) return "（无 payload）";
+  if (!raw?.trim()) return "（无原始内容）";
   try {
     return JSON.stringify(JSON.parse(raw), null, 2);
   } catch {
@@ -419,7 +419,7 @@ function BroadcastRow({
               </div>
             )}
             <div>
-              <div className="mb-1.5 text-xs font-medium text-muted-foreground">payload</div>
+              <div className="mb-1.5 text-xs font-medium text-muted-foreground">原始内容</div>
               <pre className="max-h-64 overflow-auto rounded-md border bg-background p-3 font-mono text-xs whitespace-pre-wrap">
                 {prettyPayload(node.payload)}
               </pre>

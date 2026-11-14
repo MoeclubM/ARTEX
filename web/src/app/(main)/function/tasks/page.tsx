@@ -790,7 +790,7 @@ export default function TasksPage() {
               <div className="relative w-full sm:max-w-xs">
                 <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
                 <Input
-                  placeholder="搜索描述 / 目标 / ID"
+                  placeholder="搜索名称 / 描述 / 目标 / ID"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   className="pl-8"
@@ -3224,7 +3224,7 @@ function CreateTaskSheet({
               <Label htmlFor="name">名称（可选）</Label>
               <Input
                 id="name"
-                placeholder="给任务起个便于识别的名字，例如：Acme 官网渗透"
+                placeholder="给任务起个便于识别的名字，例如：官网渗透测试"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
@@ -3295,7 +3295,7 @@ function CreateTaskSheet({
               />
               <FieldDescription>
                 最多关联 {MAX_SOURCE_TASKS}{" "}
-                个任务。实时只读继承所选任务的持久化黑板、资产范围及相关流量；新任务写入独立黑板。
+                个任务。实时只读继承所选任务的探索进展、资产范围及相关流量；新任务的探索互不影响。
               </FieldDescription>
             </Field>
             <Field>
@@ -3307,15 +3307,15 @@ function CreateTaskSheet({
                 portalContainer={sheetContentRef}
               />
               <FieldDescription>
-                创建任务时会将所选企业当前已有资产加入“测试资产”，并将域名、IP、CIDR、ICP 和企业关键词提供给 Agent
-                作为范围上下文；不会自动生成意图或强制改变执行目标。
+                创建任务时会把所选企业已有资产加入“测试资产”，并把域名、IP、CIDR、ICP 和企业关键词作为范围上下文提供给
+                Agent。
               </FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="task-intercept-rules">任务级资产拦截 / 允许规则（可选）</FieldLabel>
               <AssetInterceptRulesEditor value={interceptRules} onChange={setInterceptRules} />
               <FieldDescription>
-                仅对本任务生效，不写入全局规则。判定顺序：先按「拦截」规则（含全局）匹配，命中即禁止测试；未命中且本任务配置了「允许」规则时，须命中某条允许规则才放行，否则同样不允许测试；未配置任何允许规则则不启用白名单。
+                仅对本任务生效，不写入全局规则。「拦截」命中即禁止测试；配置了「允许」规则时，未命中「允许」同样禁止测试。
               </FieldDescription>
             </Field>
             <Field>
@@ -3349,9 +3349,7 @@ function CreateTaskSheet({
                     value={timeoutMin}
                     onChange={(e) => setTimeoutMin(e.target.value)}
                   />
-                  <p className="text-muted-foreground text-xs">
-                    到点后触发优雅收尾（各 agent 写回 + planner 终局判定），任务进入 timeout 终态。
-                  </p>
+                  <p className="text-muted-foreground text-xs">到点后自动收尾并结束任务。</p>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="heartbeat-min">planner 心跳（分钟）</Label>
@@ -3365,8 +3363,7 @@ function CreateTaskSheet({
                     onChange={(e) => setHeartbeatMin(e.target.value)}
                   />
                   <p className="text-muted-foreground text-xs">
-                    距上轮规划结束/任务开始满该时长且期间无触发，自动触发一轮规划（兜底卡死 + 唤醒去监督在跑的
-                    worker）。下限 10 分钟。
+                    超过该时长没有其他触发时，自动补一轮规划。下限 10 分钟。
                   </p>
                 </div>
                 <div className="grid gap-2">
@@ -3379,8 +3376,8 @@ function CreateTaskSheet({
                     直接下发首个意图（描述+目标）
                   </label>
                   <p className="text-muted-foreground text-xs">
-                    开启后创建即把「描述+目标」作为一条意图下发，worker 免等首轮规划直接开跑，跑完再由 planner
-                    接手判定/补充。CTF 等常一个 work 直接解决的场景推荐开启；关闭则走标准的先规划再执行。
+                    开启后创建即把「描述+目标」作为一条意图下发，立即开始执行，跑完再由规划者判定/补充。
+                    CTF 等单个意图即可解决的场景推荐开启；关闭则走标准的先规划再执行。
                   </p>
                 </div>
                 <div className="grid gap-2">
@@ -3393,8 +3390,8 @@ function CreateTaskSheet({
                     资产覆盖度功能
                   </label>
                   <p className="text-muted-foreground text-xs">
-                    默认开启：计算并展示测试覆盖度、态势图显示测试进度、自动累积测试范围。关闭后不再计算/展示覆盖度，
-                    态势图仅展示资产不显示进度，agent 也不再获得范围类工具。关闭不影响「关联企业资产范围」。
+                    默认开启：计算并展示测试覆盖度、覆盖图显示测试进度、自动累积测试范围。关闭后不再计算/展示覆盖度，
+                    覆盖图仅展示资产不显示进度，agent 也不再获得范围类工具。关闭不影响「关联企业资产范围」。
                   </p>
                 </div>
               </CollapsibleContent>

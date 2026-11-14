@@ -406,7 +406,7 @@ export default function AssetsPage() {
                   {companies.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={4} className="py-10 text-center text-sm text-muted-foreground">
-                        还没有企业。点击右上角「新增企业」并填写资产范围，系统会自动认领命中的资产。
+                        还没有企业。点击右上角「新增企业」，填写名称与资产范围（ICP、域名、IP 等）即可创建。
                       </TableCell>
                     </TableRow>
                   )}
@@ -1030,7 +1030,7 @@ function CompanyDialog({ onSaved }: { onSaved: () => void }) {
               <FieldLabel htmlFor="cn-name">企业名称</FieldLabel>
               <Input
                 id="cn-name"
-                placeholder="如 Acme Corp（名称唯一）"
+                placeholder="如：某科技有限公司（名称唯一）"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />

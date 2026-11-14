@@ -1724,7 +1724,7 @@ export function SessionsTab({ taskId }: { taskId: string }) {
                 );
               })}
               {mainLoaded && !workerSessions.length && (
-                <div className="px-2 py-1 text-xs text-muted-foreground">暂无运行中的 Worker 会话。</div>
+                <div className="px-2 py-1 text-xs text-muted-foreground">暂无 Worker 会话。</div>
               )}
             </div>
           </ScrollArea>
@@ -2118,9 +2118,8 @@ export function SessionsTab({ taskId }: { taskId: string }) {
               <AlertDialogDescription className="break-words whitespace-normal">
                 {deleteMode === "hard" ? (
                   <>
-                    <strong>真删除</strong>会物理移除该意图，以及<strong>仅由它支撑</strong>
-                    的下游节点（级联到叶子，避免留下孤立数据）；共享节点、目标和任务根事实会保留。
-                    <strong>此操作不可恢复。</strong>规划者会收到删除通知并据此重新规划。
+                    <strong>真删除</strong>会移除该意图及其独占的下游节点；共享节点、目标与任务级事实会保留。
+                    <strong>此操作不可恢复。</strong>规划者会收到通知并重新规划。
                   </>
                 ) : (
                   <>
