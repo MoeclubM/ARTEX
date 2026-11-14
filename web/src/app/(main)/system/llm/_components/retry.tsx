@@ -67,7 +67,7 @@ export const RETRY_LAYERS = {
     title: "空响应重试",
     where: "SDK · 仅 openai 格式",
     trigger:
-      "HTTP 200、finish_reason 是正常 stop，但整条响应一个内容块都没有——网关空帧、思考字段丢帧、采样打嗝都会长这样。",
+      "HTTP 200 且正常结束，但整条响应一个内容块都没有——网关空帧、思考字段丢帧都可能是这个原因。",
     skips: "因 max_tokens 截断而没有内容的不算（那要靠调高输出上限解决，重发只会再撞一次）。",
     desc: "重发整个 prompt，所以在长上下文上比较贵，次数不宜给大。",
     attemptsLabel: "重试次数",
@@ -77,11 +77,11 @@ export const RETRY_LAYERS = {
   },
   stream: {
     title: "同 provider 安全窗口重试",
-    where: "本项目 · 未交付输出前",
+    where: "输出交付前",
     trigger:
       "流已经建立（拿到 200）之后才出问题：连接中途断开、供应商 overloaded、流内的 429 / 5xx 错误事件——且一个 token 都还没交给调用方。",
     skips:
-      "额度耗尽（402 / insufficient_quota，交给轮询换配置）、上下文过长（413 / context length，交给压缩）、400 / 401 / 403 / 404 / 422 确定性拒绝，都不重试。",
+      "额度耗尽（402，交给轮询换配置）、上下文过长（413，交给压缩）、400 / 401 / 403 / 404 / 422 确定性拒绝，都不重试。",
     desc: "在同一个配置上重放同一个请求。因为还没交付任何输出，重放不会重复模型输出或工具执行。",
     attemptsLabel: "重试次数",
     defAttempts: 2,
@@ -90,7 +90,7 @@ export const RETRY_LAYERS = {
   },
   breaker: {
     title: "轮询熔断",
-    where: "本项目 · 进程级，全局一份",
+    where: "进程级，全局一份",
     trigger:
       "瞬时失败（429、5xx、网络错误）连续累计到阈值时熔断；余额不足（402）、密钥失效（401 / 403）、模型不存在（404）这类确定性失败不看阈值，第一次就熔断。",
     skips: "成功一次即清零，所以偶尔抽风的配置不会被慢慢攒到熔断。",
@@ -102,15 +102,15 @@ export const RETRY_LAYERS = {
   },
   intent: {
     title: "意图重跑",
-    where: "本项目 · 进程级，全局一份",
+    where: "进程级，全局一份",
     trigger:
-      "前面几层都没兜住：worker 以 model_error 收场——内层重试全部用尽，或者流已经开始交付输出后才断掉（那时重放不安全，只能整条重来）。",
+      "前面几层都没兜住：内层重试全部用尽，或者流已经开始交付输出后才断掉（那时重放不安全，只能整条重来）。",
     skips: "额度耗尽已经由轮询换配置处理，不在这里重跑；任务被暂停 / 终止 / 进入收尾时立即让位，不占用退避时间。",
     desc: "整条意图从头再跑一遍。它是最外层，一次重跑意味着里面几层的次数会再乘一遍。",
     attemptsLabel: "重跑次数",
     defAttempts: 2,
     defInterval: "固定 3s",
-    offHint: "-1 = 不重跑，该意图直接判为 blocked",
+    offHint: "-1 = 不重跑，该意图直接标记为被拦",
   },
 } satisfies Record<string, LayerMeta>;
 
@@ -313,10 +313,9 @@ export function RetryPolicyPanel() {
       <div className="rounded-lg border bg-muted/30 p-3 text-muted-foreground text-xs leading-relaxed">
         一次模型调用的失败会依次经过五层重试，由内到外：
         <span className="text-foreground"> 建连 → 空响应 → 同 provider 安全窗口 → 轮询熔断 → 意图重跑</span>
-        。内层用尽才轮到外层，所以次数是
+        。内层用尽才轮到外层，各层次数
         <span className="text-foreground">相乘</span>
-        的——把每层都拉满，一次抖动能烧掉几十次请求。
-        全部留空即当前默认值，与没有这页时的行为完全一致。前三层可以在每个模型配置里单独覆盖。
+        ，请勿全部拉满。前三层可在每个模型配置里单独覆盖。
       </div>
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

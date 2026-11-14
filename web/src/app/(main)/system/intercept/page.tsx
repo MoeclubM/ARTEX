@@ -308,7 +308,7 @@ function JudgeCard() {
               <div>
                 <p className="text-sm font-medium">审批 Token 消耗</p>
                 <p className="text-xs text-muted-foreground">
-                  模型兜底审批累计用量,单独计量(worker=judge),不与各模型配置的统计混在一起
+                  模型兜底审批的累计用量，单独计量，不与各模型配置的统计混在一起
                 </p>
               </div>
               <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={loadUsage}>
@@ -414,7 +414,7 @@ function JudgeCard() {
                   />
                 </Field>
                 <p className="text-xs text-muted-foreground">
-                  仅在审核请求出错、超时或结果无法解析时重试，不会重复执行命令；已返回的放行、拦截或人工审批决定不会重试。
+                  仅在审核请求出错、超时或结果无法解析时重试，不会重复执行命令。
                 </p>
                 <Field label="重试仍失败时（出错 / 超时 / 无法解析）">
                   <Select value={cfg.fail_action} onValueChange={(v) => patch({ fail_action: v as JudgeConfig["fail_action"] })}>
@@ -684,7 +684,7 @@ export default function InterceptPage() {
       <Tabs defaultValue="rules" className="flex-1">
         <TabsList>
           <TabsTrigger value="rules">拦截规则</TabsTrigger>
-          <TabsTrigger value="judge">模型配置</TabsTrigger>
+          <TabsTrigger value="judge">模型兜底</TabsTrigger>
         </TabsList>
 
         {/* ---- tab: 拦截规则 ---- */}
@@ -795,7 +795,7 @@ export default function InterceptPage() {
           <SheetHeader className="border-b px-6 py-4">
             <SheetTitle>{editing ? "编辑规则" : "新建规则"}</SheetTitle>
             <SheetDescription className="text-xs">
-              优先级越大越先匹配；首条命中规则生效，后续跳过
+              配置此规则的匹配目标与动作；列表按优先级从上往下匹配
             </SheetDescription>
           </SheetHeader>
 
@@ -855,7 +855,7 @@ export default function InterceptPage() {
                 <p className="text-xs text-destructive mt-1">{regexErr}</p>
               )}
               {regexWarn && (
-                <p className="text-xs text-amber-600 mt-1">包含 Go RE2 扩展语法（如 <code className="font-mono">(?i)</code>），浏览器无法预览，提交后由服务端验证</p>
+                <p className="text-xs text-amber-600 mt-1">包含高级正则语法（如 <code className="font-mono">(?i)</code>），此处无法预览，提交后验证</p>
               )}
             </Field>
 

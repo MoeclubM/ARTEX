@@ -437,7 +437,7 @@ export default function MCPPage() {
           <SheetHeader>
             <SheetTitle>{editing ? editing.name : "添加 MCP 服务器"}</SheetTitle>
             <SheetDescription>
-              stdio（本地起进程）或 http（远程 Streamable HTTP）
+              配置服务器的连接方式（stdio / http）与凭据
             </SheetDescription>
           </SheetHeader>
 

@@ -52,9 +52,9 @@ const MAX_TOKENS_FIELDS: { value: string; label: string }[] = [
 // 另外两种格式各自定死了字段名，选项对它们无意义，说明文案里直接讲清楚。
 const MAX_TOKENS_FIELD_HINTS: Record<string, string> = {
   openai:
-    "上限发哪个键。max_tokens 是默认，绝大多数兼容网关只认它；OpenAI 官方推理模型（o 系列 / GPT-5）反过来只认 max_completion_tokens，收到 max_tokens 会直接报 unsupported_parameter。",
-  anthropic: "仅 openai 格式可选。Anthropic 的字段名固定为 max_tokens。",
-  "openai-responses": "仅 openai 格式可选。Responses API 的字段名固定为 max_output_tokens。",
+    "上限发哪个键。max_tokens 是默认，绝大多数兼容网关只认它；OpenAI 官方推理模型（o 系列 / GPT-5）只认 max_completion_tokens。",
+  anthropic: "仅 openai 格式可调（Anthropic 固定用 max_tokens）。",
+  "openai-responses": "仅 openai 格式可调（Responses API 固定用 max_output_tokens）。",
 };
 const EFFORT_LEVELS: { value: string; label: string }[] = [
   { value: NONE, label: "不发送（默认）" },
@@ -282,9 +282,8 @@ function PoolSheet({
               </div>
 
               <div className="rounded-lg border border-dashed p-3 text-muted-foreground text-xs leading-relaxed">
-                激活配置恒为第 1 顺位，其余按优先级从高到低（在各配置里设置）。某个配置失败后进入冷却 （60s → 5min →
-                30min），冷却期内被跳过，恢复后自动切回。上下文窗口装不下当前请求的配置会被跳过。 指定了模型的 Agent
-                与任务默认不参与轮询。
+                某个配置失败后进入冷却（1min → 5min → 30min），冷却期内被跳过，恢复后自动切回。
+                上下文窗口装不下当前请求的配置也会被跳过。
               </div>
             </>
           )}
@@ -328,6 +327,7 @@ function ProfileSheet({
   const [maxTokens, setMaxTokens] = React.useState("0"); // 单次回复输出上限;0=不发送
   const [maxTokensField, setMaxTokensField] = React.useState(NONE); // 上限用哪个字段名;NONE=max_tokens
   const [sessionHeaderKey, setSessionHeaderKey] = React.useState(""); // 自定义会话头名;空=不发送
+  const [replayReasoning, setReplayReasoning] = React.useState(false); // openai-responses:回传历史思考
   const [retry, setRetry] = React.useState<LLMRetryOverride>(ZERO_OVERRIDE); // 本配置的重试覆盖;全 0=跟随全局
   const [testing, setTesting] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
@@ -355,6 +355,7 @@ function ProfileSheet({
     setMaxTokens(String(profile?.max_tokens ?? 0));
     setMaxTokensField(fromStore(profile?.max_tokens_field));
     setSessionHeaderKey(profile?.session_header_key ?? "");
+    setReplayReasoning(profile?.replay_reasoning ?? false);
     setRetry(profile?.retry ?? ZERO_OVERRIDE);
     setApiKey("");
     setKeyHint(profile?.api_key_hint ?? "");
@@ -401,6 +402,7 @@ function ProfileSheet({
         profileId,
         streaming,
         sessionHeaderKey.trim(),
+        replayReasoning,
       );
       // 回复内容一并展示：看得见模型确实说了话，才算和会话里跑通是一回事。
       if (r.ok)
@@ -444,6 +446,7 @@ function ProfileSheet({
         // 后端也会再做一次同样的归一化，这里只是别让 UI 送出自相矛盾的值。
         max_tokens_field: format === "openai" ? toStore(maxTokensField) : "",
         session_header_key: sessionHeaderKey.trim(),
+        replay_reasoning: replayReasoning,
         retry,
       });
       if (isNew) toast.success(`已新建：${name.trim()}（在卡片上「设为激活」以启用）`);
@@ -573,8 +576,7 @@ function ProfileSheet({
               onChange={(e) => setProxy(e.target.value)}
             />
             <p className="text-muted-foreground text-xs">
-              仅 LLM 出站请求走此代理，支持 http/https/socks5，可带账号密码（如
-              socks5://user:pass@host:port，密码含特殊字符需 URL 编码）；留空表示不使用代理（直连）。
+              支持 http/https/socks5，可带账号密码（密码含特殊字符需 URL 编码）；留空=直连。
             </p>
           </div>
 
@@ -588,9 +590,8 @@ function ProfileSheet({
               onChange={(e) => setSessionHeaderKey(e.target.value)}
             />
             <p className="text-muted-foreground text-xs">
-              填写头名后，每次请求都会带上这个 HTTP 头，头值自动填为 <b>当前会话的 session id</b>（chat 会话如
-              conv-12、worker 如 exp3-worker-i87）。用于按 session-id 头做提示缓存 /
-              粘性路由的网关；同一会话多轮稳定、不同会话互不相同。留空则不发送。
+              每次请求带上此 HTTP 头，值为当前会话的 session id，供按 session-id 做缓存 /
+              粘性路由的网关使用。留空则不发送。
             </p>
           </div>
 
@@ -664,9 +665,8 @@ function ProfileSheet({
               <div className="grid gap-0.5">
                 <Label className="text-sm">流式输出 · streaming</Label>
                 <p className="text-muted-foreground text-xs">
-                  开启（默认）走流式 SSE，有运行中实时进度与实时 token 计数。 关闭则走真·非流式（stream:false，
-                  一次性返回完整响应）——可绕开部分网关糟糕的 SSE 实现（空帧 / 思考字段丢帧），
-                  代价是失去运行中的实时进度。
+                  开启（默认）有运行中实时进度与实时 token 计数；关闭则一次性返回完整响应，
+                  可绕开部分网关的流式兼容问题（空帧 / 丢帧），代价是失去实时进度。
                 </p>
               </div>
               <Switch checked={streaming} onCheckedChange={setStreaming} aria-label="流式输出" />
@@ -680,9 +680,8 @@ function ProfileSheet({
                   输出上限 · max tokens
                 </Label>
                 <p className="text-muted-foreground text-xs">
-                  单次回复最多生成多少 token，随每次请求发出。0（默认）= 不发送该字段，由服务端默认值决定。
-                  这与上面的「上下文窗口」是两回事：那是模型总容量，只在本地用来算压缩阈值。
-                  设太小会让推理模型在思考阶段就被截断，一个字答案都出不来。
+                  0（默认）= 不发送该字段，由服务端默认值决定。与「上下文窗口」无关：那是模型总容量，
+                  仅在本地用来算压缩阈值。设太小会让推理模型在思考阶段就被截断。
                 </p>
               </div>
               <Input
@@ -745,8 +744,7 @@ function ProfileSheet({
               <div className="grid gap-0.5">
                 <Label className="text-sm">思考强度 · reasoning_effort</Label>
                 <p className="text-muted-foreground text-xs">
-                  独立的强度档位（OpenAI reasoning_effort / Anthropic output_config.effort）。 有些接口没有 thinking
-                  字段、只靠强度即可激活思考，故可单独设置、不发送思考开关。
+                  独立的强度档位。有些接口没有思考开关、只认强度档位，因此两者分开设置、互不依赖。
                 </p>
               </div>
               <Select value={effort} onValueChange={setEffort}>
@@ -761,6 +759,20 @@ function ProfileSheet({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="flex items-center justify-between gap-4 border-t pt-3">
+              <div className="grid gap-0.5">
+                <Label className="text-sm">思考回传 · reasoning replay</Label>
+                <p className="text-muted-foreground text-xs">
+                  仅 openai-responses 生效。开启后把历史 assistant 轮的思考作为 reasoning_text 回传。默认关闭。
+                </p>
+              </div>
+              <Switch
+                checked={replayReasoning}
+                onCheckedChange={setReplayReasoning}
+                disabled={format !== "openai-responses"}
+                aria-label="思考回传"
+              />
             </div>
           </div>
 

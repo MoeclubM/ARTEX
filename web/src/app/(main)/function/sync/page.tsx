@@ -149,7 +149,7 @@ function DataSourceCard({
         {!status?.exists ? (
           <div className="flex items-center justify-between gap-4">
             <p className="text-muted-foreground text-sm">
-              尚未创建 ScopeSentry 数据源。创建后会新增一个占位 MCP（地址/密钥为空、未启用）。
+              尚未创建 ScopeSentry 数据源。创建后会自动新增一个未启用的 MCP。
             </p>
             <Button onClick={create} disabled={busy}>
               创建数据源

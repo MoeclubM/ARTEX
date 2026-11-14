@@ -82,7 +82,7 @@ export const CHANNEL_FIELDS: Record<string, FieldDef[]> = {
       kind: "textarea",
       help:
         "留空用内置默认模板。变量：{{.Title}} {{.Batch}} {{.Count}} {{.HomeURL}} {{.SentAt}}，" +
-        "以及 range .Items 下的 .Name/.VulnClass/.Severity/.Summary/.Assets/.DetailURL/.StatusLabel。" +
+        "以及 range .Items 下的 .Name/.VulnClass/.Severity/.Summary 等。" +
         "插入字符串请用 {{json .Xxx}} 而不是 {{.Xxx}}，否则标题里的引号会破坏 JSON。",
     },
   ],
@@ -104,13 +104,12 @@ export const CHANNEL_FIELDS: Record<string, FieldDef[]> = {
       label: "端口",
       kind: "number",
       placeholder: "587",
-      help: "587 走 STARTTLS；465 请把「隐式 TLS」打开",
     },
     { key: "username", label: "账号", kind: "text" },
     { key: "password", label: "密码 / 授权码", kind: "password" },
     { key: "from", label: "发件人", kind: "text", placeholder: "artex@example.com" },
     { key: "to", label: "收件人", kind: "list", help: "多个地址用逗号分隔" },
-    { key: "tls", label: "隐式 TLS", kind: "switch", help: "465 端口打开；587 保持关闭（会自动 STARTTLS）" },
+    { key: "tls", label: "隐式 TLS", kind: "switch", help: "465 打开；587 保持关闭（自动 STARTTLS）" },
   ],
 };
 
